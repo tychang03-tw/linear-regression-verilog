@@ -64,12 +64,12 @@ Xilinx Kintex-7（xc7k70tfbv676-2），Vivado。
 
 <p align="center">
   <b>Timing Summary</b><br>
-  <img src="img/timing.jpg" alt="Timing Summary" width="800">
+  <img src="img/timing.jpg" alt="Timing Summary" width="650">
 </p>
 
 <p align="center">
   <b>Utilization（Hierarchy）</b><br>
-  <img src="img/utilization.jpg" alt="Utilization" width="800">
+  <img src="img/utilization.jpg" alt="Utilization" width="650">
 </p>
 
 - clock period 4.6 ns 時 WNS +0.137 ns，Fmax = 1000 / (4.6 − 0.137) ≈ **224.1 MHz**。
@@ -83,12 +83,12 @@ Xilinx Kintex-7（xc7k70tfbv676-2），Vivado。
 - Vivado 模擬 36 / 36 組全部正確。
 
 <p align="center">
-  <img src="img/sim_latency.jpg" alt="latency" width="420"><br>
-  <img src="img/sim_pass.jpg" alt="PASS" width="420">
+  <img src="img/sim_latency.jpg" alt="latency" width="340"><br>
+  <img src="img/sim_pass.jpg" alt="PASS" width="340">
 </p>
 
 <p align="center">
-  <img src="img/sim_wave.jpg" alt="模擬波形" width="800">
+  <img src="img/sim_wave.jpg" alt="模擬波形" width="650">
 </p>
 
 黃線處 `out_valid` 拉高一拍，此時的 `beta1`、`beta0`、`mse` 就是該序列的答案。
