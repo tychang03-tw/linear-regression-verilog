@@ -1,0 +1,29 @@
+# 個人進度紀錄與報告（不上傳）
+LR_readme.md
+report/REPORT.md
+
+# 編輯器設定
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# Icarus Verilog 模擬輸出
+*.vvp
+*.vcd
+
+# Vivado 產生的暫存檔與專案資料夾
+*.jou
+*.log
+*.str
+*.pb
+*.wdb
+.Xil/
+xsim.dir/
+*.cache/
+*.runs/
+*.sim/
+*.hw/
+*.ip_user_files/
+*.gen/
