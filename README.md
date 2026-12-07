@@ -34,33 +34,37 @@ VLSI DSP 課程 Term Project：
 
 ## 演算法
 
-1. **累加**
-   每筆資料進來時累加 $`S_x = \sum x_i`$, $`S_y = \sum y_i`$, $`S_{xx} = \sum x_i^2`$, $`S_{xy} = \sum x_i y_i`$, $`S_{yy} = \sum y_i^2`$ 與筆數 $`N`$。序列結束後定義 $`C_{xy} = N S_{xy} - S_x S_y`$, $`D = N S_{xx} - S_x^2`$, $`C_{yy} = N S_{yy} - S_y^2`$，則
+### 1. 累加
 
-   $$
-   \beta_1 = \frac{C_{xy}}{D}, \qquad \beta_0 = \frac{S_y - \beta_1 S_x}{N}
-   $$
+每筆資料進來時累加 $`S_x = \sum x_i`$, $`S_y = \sum y_i`$, $`S_{xx} = \sum x_i^2`$, $`S_{xy} = \sum x_i y_i`$, $`S_{yy} = \sum y_i^2`$ 與筆數 $`N`$。序列結束後定義 $`C_{xy} = N S_{xy} - S_x S_y`$, $`D = N S_{xx} - S_x^2`$, $`C_{yy} = N S_{yy} - S_y^2`$，則
 
-2. **MSE 的 look-ahead 形式**
-   最小平方解的殘差 $`e_i`$ 滿足 $`\sum e_i = 0`$, $`\sum x_i e_i = 0`$，因此 $`\sum e_i^2 = \sum y_i e_i`$，展開後得到
+$$
+\beta_1 = \frac{C_{xy}}{D}, \qquad \beta_0 = \frac{S_y - \beta_1 S_x}{N}
+$$
 
-   $$
-   \mathrm{MSE} = \frac{1}{N}\sum_{i=1}^{N}(y_i - \beta_0 - \beta_1 x_i)^2 = \frac{C_{yy} - \beta_1 C_{xy}}{N^2}
-   $$
+### 2. MSE 的 look-ahead 形式
 
-   $`\mathrm{MSE}`$ 只需要最後的 $`\beta_1`$ 與累加值，這就是不需要 line buffer 的關鍵。
+最小平方解的殘差 $`e_i`$ 滿足 $`\sum e_i = 0`$, $`\sum x_i e_i = 0`$，因此 $`\sum e_i^2 = \sum y_i e_i`$，展開後得到
 
-3. **$`\beta_1`$：pipelined 除法器**
-   restoring division，32 個商位元、每級 2 個，共 16 級，每個 clock 可以開始一個新的除法。每個商位元只做一次減法，用借位判斷夠不夠減。由 Lagrange identity 可證明 $`|\beta_1| \le 65535`$，商不會溢位。
+$$
+\mathrm{MSE} = \frac{1}{N}\sum_{i=1}^{N}(y_i - \beta_0 - \beta_1 x_i)^2 = \frac{C_{yy} - \beta_1 C_{xy}}{N^2}
+$$
 
-4. **除以 $`N`$, $`N^2`$：常數乘法**
-   對 $`0 \le a < 2^W`$，若 $`m = \lceil 2^k/N\rceil`$ 且 $`0 \le mN - 2^k \le 2^{k-W}`$，則
+$`\mathrm{MSE}`$ 只需要最後的 $`\beta_1`$ 與累加值，這就是不需要 line buffer 的關鍵。
 
-   $$
-   \left\lfloor \frac{a\,m}{2^k} \right\rfloor = \left\lfloor \frac{a}{N} \right\rfloor
-   $$
+### 3. $`\beta_1`$：pipelined 除法器
 
-   取 $`k = W + 8`$ 即對 $`N = 1 \sim 256`$ 全部成立。除以 $`N^2`$ 拆成兩次除以 $`N`$（$`\lfloor\lfloor a/N\rfloor/N\rfloor = \lfloor a/N^2\rfloor`$），只需要一張 256 筆的表 $`T[N] = \lceil 2^{71}/N\rceil`$。
+restoring division，32 個商位元、每級 2 個，共 16 級，每個 clock 可以開始一個新的除法。每個商位元只做一次減法，用借位判斷夠不夠減。由 Lagrange identity 可證明 $`|\beta_1| \le 65535`$，商不會溢位。
+
+### 4. 除以 $`N`$, $`N^2`$：常數乘法
+
+對 $`0 \le a < 2^W`$，若 $`m = \lceil 2^k/N\rceil`$ 且 $`0 \le mN - 2^k \le 2^{k-W}`$，則
+
+$$
+\left\lfloor \frac{am}{2^k} \right\rfloor = \left\lfloor \frac{a}{N} \right\rfloor
+$$
+
+取 $`k = W + 8`$ 即對 $`N = 1 \sim 256`$ 全部成立。除以 $`N^2`$ 拆成兩次除以 $`N`$（$`\lfloor\lfloor a/N\rfloor/N\rfloor = \lfloor a/N^2\rfloor`$），只需要一張 256 筆的表 $`T[N] = \lceil 2^{71}/N\rceil`$。
 
 ## 實作結果
 
@@ -74,13 +78,15 @@ Xilinx Kintex-7 **xc7k70tfbv676-2**，Vivado，synthesis 採 out-of-context，`B
 | LUT / FF | 3929 / 3047 |
 | DSP48 / Block RAM | 63 / 0 |
 
-<div align="center">
+<p align="center">
+  <b>Timing Summary</b><br>
+  <img src="img/timing.jpg" alt="Timing Summary" width="800">
+</p>
 
-| Timing Summary | Utilization（Hierarchy） |
-| :---: | :---: |
-| <img src="img/timing.jpg" alt="Timing Summary" width="400"> | <img src="img/utilization.jpg" alt="Utilization" width="400"> |
-
-</div>
+<p align="center">
+  <b>Utilization（Hierarchy）</b><br>
+  <img src="img/utilization.jpg" alt="Utilization" width="800">
+</p>
 
 - **Critical path** 位於 $`\beta_1`$ 除法器相鄰兩級之間（26 levels，4.435 ns），繞線延遲佔一半以上，原因是餘數與除數的 fanout 約 143。所有乘法器都不在 critical path 上。
 - **面積**：$`\beta_1`$ 除法器佔 704 slices（約 58%），$`1/N`$ 常數表佔 159 slices。
