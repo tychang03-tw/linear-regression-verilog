@@ -16,7 +16,7 @@ VLSI DSP 課程 Term Project：用 Verilog 設計一個硬體模組，輸入一�
 ## 系統架構
 
 <p align="center">
-  <img src="img/block_diagram.jpg" alt="Linear Regression 硬體架構圖" width="800">
+  <img src="img/block_diagram.jpg" alt="Linear Regression 硬體架構圖" width="650">
 </p>
 
 資料進來時先累加；序列結束後先算出 $`\beta_1`$，再同時計算 $`\beta_0`$ 與 $`\mathrm{MSE}`$。整條路徑都是 pipeline，每個 clock 都能接收新資料，下一個序列可以緊接著輸入。
