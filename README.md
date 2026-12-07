@@ -1,10 +1,10 @@
 # Linear Regression 硬體模組（Verilog）
 
-VLSI DSP 課程 Term Project：以 Verilog 設計一個 **on-the-fly linear regression** 模組。資料一邊輸入、一邊計算，序列結束後固定 36 個 clock 輸出迴歸係數 $\beta_1$、$\beta_0$ 與 MSE，全程**不使用 line buffer 或任何 memory**。在 Xilinx Kintex-7 上達到 **224.1 MHz、1220 slices、latency 約 161 ns**，輸出與 Python golden model **逐 bit 一致**。
+VLSI DSP 課程 Term Project：以 Verilog 設計一個 **on-the-fly linear regression** 模組。資料一邊輸入、一邊計算，序列結束後固定 36 個 clock 輸出迴歸係數 $\beta_1$, $\beta_0$ 與 MSE，全程**不使用 line buffer 或任何 memory**。在 Xilinx Kintex-7 上達到 **224.1 MHz、1220 slices、latency 約 161 ns**，輸出與 Python golden model **逐 bit 一致**。
 
 ## 設計重點
 
-- **不需要存資料**：只累加 $N$、$\sum x$、$\sum y$、$\sum x^2$、$\sum xy$、$\sum y^2$ 六個量。MSE 用 normal equations 改寫成 look-ahead 形式 $(C_{yy} - \beta_1 C_{xy})/N^2$，不需要回頭讀取 $x_i$、$y_i$。
+- **不需要存資料**：只累加 $N$, $\sum x$, $\sum y$, $\sum x^2$, $\sum xy$, $\sum y^2$ 六個量。MSE 用 normal equations 改寫成 look-ahead 形式 $(C_{yy} - \beta_1 C_{xy})/N^2$，不需要回頭讀取 $x_i$, $y_i$。
 - **全 pipeline、支援 back-to-back**：每個 clock 都能接收一筆新資料，序列可以一個緊接著一個輸入（包含 $N = 1$），throughput 與序列長度無關。
 - **只有 $\beta_1$ 用除法器**：除以 $N$ 與 $N^2$ 改成乘以查表得到的 $\lceil 2^k/N\rceil$，並以 Granlund–Montgomery 條件證明對**所有輸入**都與真正的除法 bit-exact。
 - **以 DSP48 吸收 pipeline**：寬乘法後面接無 reset 的暫存器，讓 Vivado 搬進 DSP48 內部，critical path 最後落在 $\beta_1$ 除法器本身。
@@ -12,7 +12,7 @@ VLSI DSP 課程 Term Project：以 Verilog 設計一個 **on-the-fly linear regr
 ## 系統架構
 
 <p align="center">
-  <img src="report/img/block_diagram.jpg" alt="Linear Regression 硬體架構圖" width="800">
+  <img src="img/block_diagram.jpg" alt="Linear Regression 硬體架構圖" width="800">
 </p>
 
 藍色為唯一保存狀態的累加器，橘色為除法與查表相關的級，括號內為各級的 cycle 數。
@@ -34,12 +34,12 @@ VLSI DSP 課程 Term Project：以 Verilog 設計一個 **on-the-fly linear regr
 ## 演算法
 
 1. **累加**
-   每筆資料進來時累加 $S_x = \sum x_i$、$S_y = \sum y_i$、$S_{xx} = \sum x_i^2$、$S_{xy} = \sum x_i y_i$、$S_{yy} = \sum y_i^2$ 與筆數 $N$。序列結束後定義 $C_{xy} = N S_{xy} - S_x S_y$、$D = N S_{xx} - S_x^2$、$C_{yy} = N S_{yy} - S_y^2$，則
+   每筆資料進來時累加 $S_x = \sum x_i$, $S_y = \sum y_i$, $S_{xx} = \sum x_i^2$, $S_{xy} = \sum x_i y_i$, $S_{yy} = \sum y_i^2$ 與筆數 $N$。序列結束後定義 $C_{xy} = N S_{xy} - S_x S_y$, $D = N S_{xx} - S_x^2$, $C_{yy} = N S_{yy} - S_y^2$，則
 
    $$\beta_1 = \frac{C_{xy}}{D}, \qquad \beta_0 = \frac{S_y - \beta_1 S_x}{N}$$
 
 2. **MSE 的 look-ahead 形式**
-   最小平方解的殘差 $e_i$ 滿足 $\sum e_i = 0$、$\sum x_i e_i = 0$，因此 $\sum e_i^2 = \sum y_i e_i$，展開後得到
+   最小平方解的殘差 $e_i$ 滿足 $\sum e_i = 0$, $\sum x_i e_i = 0$，因此 $\sum e_i^2 = \sum y_i e_i$，展開後得到
 
    $$\mathrm{MSE} = \frac{1}{N}\sum_{i=1}^{N}(y_i - \beta_0 - \beta_1 x_i)^2 = \frac{C_{yy} - \beta_1 C_{xy}}{N^2}$$
 
@@ -48,7 +48,7 @@ VLSI DSP 課程 Term Project：以 Verilog 設計一個 **on-the-fly linear regr
 3. **$\beta_1$：pipelined 除法器**
    restoring division，32 個商位元、每級 2 個，共 16 級，每個 clock 可以開始一個新的除法。每個商位元只做一次減法，用借位判斷夠不夠減。由 Lagrange identity 可證明 $\lvert\beta_1\rvert \le 65535$，商不會溢位。
 
-4. **除以 $N$、$N^2$：常數乘法**
+4. **除以 $N$, $N^2$：常數乘法**
    對 $0 \le a < 2^W$，若 $m = \lceil 2^k/N\rceil$ 且 $0 \le mN - 2^k \le 2^{k-W}$，則
 
    $$\left\lfloor \frac{a\,m}{2^k} \right\rfloor = \left\lfloor \frac{a}{N} \right\rfloor$$
@@ -71,7 +71,7 @@ Xilinx Kintex-7 **xc7k70tfbv676-2**，Vivado，synthesis 採 out-of-context，`B
 
 | Timing Summary | Utilization（Hierarchy） |
 | :---: | :---: |
-| <img src="report/img/timing.jpg" alt="Timing Summary" width="400"> | <img src="report/img/utilization.jpg" alt="Utilization" width="400"> |
+| <img src="img/timing.jpg" alt="Timing Summary" width="400"> | <img src="img/utilization.jpg" alt="Utilization" width="400"> |
 
 </div>
 
@@ -82,26 +82,26 @@ Xilinx Kintex-7 **xc7k70tfbv676-2**，Vivado，synthesis 採 out-of-context，`B
 ## 驗證
 
 - **Golden model**：`scripts/golden.py` 用 Python 整數，照硬體的位寬與截斷方式計算標準答案，並用 `assert` 檢查所有位寬假設。
-- **測試資料**：36 個序列、共 4067 筆，包含 $N = 1$、$\beta_1 = 65535$（理論上限）、$x$ 全相同、完美直線（MSE = 0）、極值，以及 30 組隨機序列。一半 back-to-back 輸入，一半隨機插入空拍。
+- **測試資料**：36 個序列、共 4067 筆，包含 $N = 1$, $\beta_1 = 65535$（理論上限）、$x$ 全相同、完美直線（MSE = 0）、極值，以及 30 組隨機序列。一半 back-to-back 輸入，一半隨機插入空拍。
 - **結果**：Vivado xsim 與 Icarus Verilog 皆 36 / 36 序列 bit-exact 正確。
 
 <p align="center">
-  <img src="report/img/sim_latency.jpg" alt="latency" width="420"><br>
-  <img src="report/img/sim_pass.jpg" alt="PASS" width="420">
+  <img src="img/sim_latency.jpg" alt="latency" width="420"><br>
+  <img src="img/sim_pass.jpg" alt="PASS" width="420">
 </p>
 
 <p align="center">
-  <img src="report/img/sim_wave.jpg" alt="模擬波形" width="800">
+  <img src="img/sim_wave.jpg" alt="模擬波形" width="800">
 </p>
 
-波形為 testbench 預設的 `BPS = 1`（latency 52 cycles），`eos` 拉高 52 個 clock 後 `out_valid` 拉高一拍，輸出該序列的結果。
+波形為 testbench 預設的 `BPS = 1`。黃線處 `out_valid` 拉高一拍，此時的 `beta1`、`beta0`、`mse` 即為該序列的結果；其餘時間輸出為 pipeline 的中間值，不需理會。
 
 - **定點精度**（與浮點解比較）：$\beta_1$ 誤差小於 1 LSB（$2^{-16}$）；$\beta_0$ 與 MSE 的誤差來自 $\beta_1$ 的截斷，最大分別約 0.091 與 0.64%。
 
 ## 結論
 
 - 透過 look-ahead 改寫，MSE 可以只靠六個累加量算出，設計完全不需要存放輸入序列。
-- 把除以 $N$、$N^2$ 換成常數乘法，省下兩個除法器的面積與 latency；以數學條件逐一檢查 256 種 $N$，保證結果不變。
+- 把除以 $N$, $N^2$ 換成常數乘法，省下兩個除法器的面積與 latency；以數學條件逐一檢查 256 種 $N$，保證結果不變。
 - 目前 Fmax、面積與 latency 的主要限制都在 $\beta_1$ 除法器，是下一步優化的方向（例如 radix-4 / SRT 除法器、降低除數 fanout）。
 
 ## 檔案說明
